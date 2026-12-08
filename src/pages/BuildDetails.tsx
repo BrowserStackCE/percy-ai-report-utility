@@ -558,7 +558,7 @@ export default function BuildDetails() {
       </LazyTab>
 
       <LazyTab id="snapshots" active={tab === "snapshots"} label="Loading snapshots">
-        <SnapshotsSection buildId={b.id} percyUrl={b.percyUrl} />
+        <SnapshotsSection buildId={b.id} />
       </LazyTab>
 
       <LazyTab id="details" active={tab === "details"} label="Loading build details" className="space-y-5">

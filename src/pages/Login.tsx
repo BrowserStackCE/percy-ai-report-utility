@@ -34,7 +34,8 @@ export default function Login() {
         setTokenResult({ ok: true, text: "Percy token verified." });
         setToken("");
       } catch (err) {
-        setTokenResult(toResult(err));
+        const r = toResult(err);
+        setTokenResult({ ...r, text: `${r.text} The Percy token was not saved.` });
       }
     }
     if (username.trim() || accessKey.trim()) {
@@ -72,7 +73,9 @@ export default function Login() {
 
       <Card className="mt-4 p-4">
         <p className="text-sm font-medium text-ink-900" role="status">
-          {isAuthenticated ? "✔ Authenticated" : "Not authenticated"}
+          {isAuthenticated
+            ? `✔ Authenticated via ${[hasPercy && "Percy token", hasBrowserStack && "BrowserStack"].filter(Boolean).join(" and ")}`
+            : "Not authenticated"}
         </p>
         <ul className="mt-2 text-sm text-ink-700">
           <li>Percy token: {hasPercy ? "✔ connected" : "— not set"}</li>

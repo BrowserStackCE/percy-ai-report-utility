@@ -8,11 +8,12 @@ import {
   type DiffBucket,
   type SnapshotAggregate,
 } from "../../api/snapshots/aggregate";
-import type { SnapshotReviewState } from "../../api/snapshots/types";
+import type { Snapshot, SnapshotReviewState } from "../../api/snapshots/types";
 import { count } from "../../lib/format";
-import { Button, Card, CardSkeleton, ProgressBar, Skeleton, StackedBar, StatCard, StatusPill, Widget, buttonClass, type Segment } from "../ui";
+import { Button, Card, CardSkeleton, ProgressBar, ScreenshotThumb, Skeleton, StackedBar, StatCard, StatusPill, Widget, buttonClass, type Segment } from "../ui";
 import { useMemo } from "react";
 import { formatRatio } from "./SnapshotsSection";
+import { snapshotShots } from "./shots";
 
 const reviewColor: Record<SnapshotReviewState, string> = {
   approved: "bg-mint-500",
@@ -265,12 +266,12 @@ export function SnapshotSummary({
             <p className="text-sm text-ink-400">No snapshot changed in this build.</p>
           ) : (
             <ol className="space-y-3">
-              {a.topDiffs.map((t, i) => (
+              {a.topDiffs.map((t, i) => {
+                const { shots, shown } = snapshotShots({ comparisons: t.comparisons } as Snapshot, t.comparisonId);
+                return (
                 <li key={t.snapshotId} className="flex items-center gap-3">
                   <span className="w-4 shrink-0 text-xs tabular-nums text-ink-400">{i + 1}</span>
-                  <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md border border-line bg-surface">
-                    {t.imageUrl && <img src={t.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover object-top" />}
-                  </div>
+                  <ScreenshotThumb shots={shots} shown={shown} title={t.name} className="h-10 w-14" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink-900" title={t.name}>{t.name}</p>
                     {t.device && <p className="truncate text-xs text-ink-500">{t.device}</p>}
@@ -280,7 +281,8 @@ export function SnapshotSummary({
                     <StatusPill tone={reviewTone[t.reviewState]}>{REVIEW_LABELS[t.reviewState]}</StatusPill>
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ol>
           )}
         </Widget>

@@ -45,6 +45,8 @@ export const ColumnsSplit = (p: IconProps) => <Icon {...p}><rect x="4" y="5" wid
 export const Chat = (p: IconProps) => <Icon {...p}><path d="M5 5h14v10H10l-5 4z" /></Icon>;
 export const Bug = (p: IconProps) => <Icon {...p}><rect x="8" y="8" width="8" height="11" rx="4" /><path d="M9 6a3 3 0 0 1 6 0M4 12h4M16 12h4M5 18l3-2M19 18l-3-2M5 7l3 2M19 7l-3 2" /></Icon>;
 export const Close = (p: IconProps) => <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /></Icon>;
+export const Plus = (p: IconProps) => <Icon {...p}><path d="M12 5v14M5 12h14" /></Icon>;
+export const Minus = (p: IconProps) => <Icon {...p}><path d="M5 12h14" /></Icon>;
 export const Menu = (p: IconProps) => <Icon {...p}><path d="M4 7h16M4 12h16M4 17h16" /></Icon>;
 export const Folder = (p: IconProps) => <Icon {...p}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></Icon>;
 export const FileText = (p: IconProps) => <Icon {...p}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6" /></Icon>;

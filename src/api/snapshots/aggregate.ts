@@ -1,4 +1,8 @@
-import type { Snapshot, SnapshotReviewState } from "./types";
+import type {
+  Snapshot,
+  SnapshotComparison,
+  SnapshotReviewState,
+} from "./types";
 
 /** Labels for the diff-size buckets, from untouched to heavily changed. */
 export type DiffBucketKey = "none" | "minor" | "moderate" | "major";
@@ -25,6 +29,10 @@ export interface TopDiff {
   reviewState: SnapshotReviewState;
   imageUrl: string | null;
   device: string | null;
+  /** Id of the comparison the thumbnail shows (the one with the biggest diff). */
+  comparisonId: string | null;
+  /** Every comparison of the snapshot, so the viewer can show each browser and width. */
+  comparisons: SnapshotComparison[];
 }
 
 /** The roll-up shown at the top of a build report. Every figure is derived from the snapshots passed in. */
@@ -66,7 +74,10 @@ const BUCKETS: Array<Omit<DiffBucket, "count">> = [
 ];
 
 /** The diff share that represents a comparison: AI-filtered when available, otherwise the raw ratio. */
-export function comparisonRatio(c: { aiDiffRatio: number | null; diffRatio: number | null }): number {
+export function comparisonRatio(c: {
+  aiDiffRatio: number | null;
+  diffRatio: number | null;
+}): number {
   return c.aiDiffRatio ?? c.diffRatio ?? 0;
 }
 
@@ -77,7 +88,8 @@ function bump(map: Map<string, CountRow>, key: string | null, label?: string) {
   else map.set(key, { key, label: label ?? key, count: 1 });
 }
 
-const byCountDesc = (a: CountRow, b: CountRow) => b.count - a.count || a.label.localeCompare(b.label);
+const byCountDesc = (a: CountRow, b: CountRow) =>
+  b.count - a.count || a.label.localeCompare(b.label);
 
 function titleCase(v: string): string {
   const t = v.replace(/[_-]+/g, " ").trim();
@@ -94,7 +106,10 @@ export const REVIEW_LABELS: Record<SnapshotReviewState, string> = {
 };
 
 /** Roll a list of snapshots up into the figures a report needs. Pure: same input, same output. */
-export function aggregateSnapshots(snapshots: Snapshot[], topN = 5): SnapshotAggregate {
+export function aggregateSnapshots(
+  snapshots: Snapshot[],
+  topN = 5,
+): SnapshotAggregate {
   const review = new Map<string, CountRow>();
   const reasons = new Map<string, CountRow>();
   const browsers = new Map<string, CountRow>();
@@ -118,7 +133,11 @@ export function aggregateSnapshots(snapshots: Snapshot[], topN = 5): SnapshotAgg
 
   for (const s of snapshots) {
     bump(review, s.reviewState, REVIEW_LABELS[s.reviewState]);
-    bump(reasons, s.reviewStateReason, s.reviewStateReason ? titleCase(s.reviewStateReason) : undefined);
+    bump(
+      reasons,
+      s.reviewStateReason,
+      s.reviewStateReason ? titleCase(s.reviewStateReason) : undefined,
+    );
     openComments += s.openComments ?? 0;
     if (s.isReintroduced) reintroduced += 1;
     if (s.testCaseId) withTestCase += 1;
@@ -135,7 +154,8 @@ export function aggregateSnapshots(snapshots: Snapshot[], topN = 5): SnapshotAgg
       }
       if (c.width) bump(widths, String(c.width), `${c.width}px`);
       const d = c.device;
-      if (d?.browserName) bump(browsers, d.browserName.toLowerCase(), titleCase(d.browserName));
+      if (d?.browserName)
+        bump(browsers, d.browserName.toLowerCase(), titleCase(d.browserName));
       if (d?.osName) bump(systems, d.osName.toLowerCase(), d.osName);
       if (c.ai?.enabled) {
         aiAnalysed += 1;
@@ -149,7 +169,9 @@ export function aggregateSnapshots(snapshots: Snapshot[], topN = 5): SnapshotAgg
     }
     if (aiHere) snapshotsWithAi += 1;
 
-    const bucket = [...buckets].reverse().find((b) => (b.key === "none" ? worst === 0 : worst >= b.min));
+    const bucket = [...buckets]
+      .reverse()
+      .find((b) => (b.key === "none" ? worst === 0 : worst >= b.min));
     if (bucket) bucket.count += 1;
 
     if (worst > 0) {
@@ -163,7 +185,16 @@ export function aggregateSnapshots(snapshots: Snapshot[], topN = 5): SnapshotAgg
         ratio: worst,
         reviewState: s.reviewState,
         imageUrl: worstCmp?.imageUrl ?? null,
-        device: d ? [d.name ?? (d.browserName ? titleCase(d.browserName) : null), d.osName].filter(Boolean).join(" · ") || null : null,
+        comparisonId: worstCmp?.id ?? null,
+        comparisons: s.comparisons,
+        device: d
+          ? [
+              d.name ?? (d.browserName ? titleCase(d.browserName) : null),
+              d.osName,
+            ]
+              .filter(Boolean)
+              .join(" · ") || null
+          : null,
       });
     }
   }

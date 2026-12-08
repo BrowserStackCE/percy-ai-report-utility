@@ -4,19 +4,20 @@ import { isRetryable } from "../../api/errors";
 import { useSnapshots } from "../../api/snapshots/useSnapshots";
 import type { Snapshot, SnapshotAi, SnapshotComparison, SnapshotReviewState } from "../../api/snapshots/types";
 import { count, humanize } from "../../lib/format";
+import { snapshotShots } from "./shots";
 import {
   Button,
   Card,
   Chip,
   ChevronDown,
   DataTable,
-  External,
   Eye,
   EyeOff,
   Sparkles,
   LoadingOverlay,
   Pagination,
   Search,
+  ScreenshotThumb,
   Select,
   StatusPill,
   TableSkeleton,
@@ -79,11 +80,10 @@ function deviceLabel(c: SnapshotComparison): string {
 
 function SnapshotRow({ s }: { s: Snapshot }) {
   const c = primaryComparison(s);
+  const { shots, shown } = snapshotShots(s, c?.id);
   return (
     <div className="flex items-start gap-3">
-      <div className="h-14 w-20 shrink-0 overflow-hidden rounded-md border border-line bg-surface">
-        {c?.imageUrl && <img src={c.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover object-top" />}
-      </div>
+      <ScreenshotThumb shots={shots} shown={shown} title={s.name} className="h-14 w-20" />
       <div className="min-w-0">
         <p className="truncate font-semibold text-ink-900" title={s.name}>
           {s.name}
@@ -291,7 +291,7 @@ const makeColumns = (isOpen: (s: Snapshot) => boolean, toggleAi: (s: Snapshot) =
 ];
 
 /** Searchable, filterable, paged list of one build's snapshots. */
-export function SnapshotsSection({ buildId, percyUrl }: { buildId: string; percyUrl?: string | null }) {
+export function SnapshotsSection({ buildId }: { buildId: string }) {
   const [query, setQuery] = useState("");
   const [applied, setApplied] = useState("");
   const [reason, setReason] = useState("all");
@@ -337,12 +337,6 @@ export function SnapshotsSection({ buildId, percyUrl }: { buildId: string; percy
               {allOpen ? <Eye size={16} /> : <EyeOff size={16} />}
               {allOpen ? "Hide all Percy AI" : "Show all Percy AI"}
             </button>
-          )}
-          {percyUrl && (
-            <a href={percyUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
-              <External size={16} />
-              Review in Percy
-            </a>
           )}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "react-router";
+import AuthButton from "./AuthButton";
 import Breadcrumb from "./Breadcrumb";
 import HotReloadButton from "./HotReloadButton";
 import Sidebar from "./Sidebar";
@@ -34,6 +35,7 @@ export default function Layout() {
                 <div className="hidden sm:block"><HotReloadButton /></div>
                 <TimeZonePicker />
                 <ThemeToggle />
+                <AuthButton />
               </div>
             </div>
             <main className="min-h-0 flex-1 overflow-y-auto bg-page md:rounded-xl md:border md:border-line md:shadow-[var(--shadow-card)]">
