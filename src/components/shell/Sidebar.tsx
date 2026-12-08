@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import logo from "../../assets/logo.png";
 import SidebarToggle from "./SidebarToggle";
@@ -17,15 +17,25 @@ interface NavItemProps {
   label: string;
   end?: boolean;
   tag?: ReactNode;
+  /** When set, the link does not navigate; this runs instead (for example to ask for a project first). */
+  blocked?: () => void;
 }
 
 /** Sidebar link. In the collapsed rail only the icon shows; the label stays as a tooltip and accessible name. */
-function SidebarNavItem({ to, icon, label, end, tag }: NavItemProps) {
+function SidebarNavItem({ to, icon, label, end, tag, blocked }: NavItemProps) {
   const { collapsed } = useSidebar();
   return (
     <NavLink
       to={to}
       end={end}
+      onClick={
+        blocked
+          ? (e) => {
+              e.preventDefault();
+              blocked();
+            }
+          : undefined
+      }
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       className={({ isActive }) =>
@@ -44,11 +54,20 @@ function SidebarNavItem({ to, icon, label, end, tag }: NavItemProps) {
 
 /** Navigation panel. Holds the hamburger and brand at the top; open and closed state comes from the sidebar context. */
 export default function Sidebar() {
-  const { collapsed } = useSidebar();
+  const { collapsed, toggle } = useSidebar();
   const { projects: loaded, scope } = useProjects();
   const { projectId: project, setProjectId: setProject } = useSelectedProject();
   const { product: chosen, setProduct } = useProduct();
   const navigate = useNavigate();
+  // Set when Reports / Analytics is clicked with no project chosen; shown under the project dropdown.
+  const [needProject, setNeedProject] = useState<string | null>(null);
+  // The picker is hidden in the collapsed rail, so open the sidebar to show the message next to it.
+  const requireProject = project
+    ? undefined
+    : (label: string) => () => {
+        setNeedProject(label);
+        if (collapsed) toggle();
+      };
   // A single-kind token only ever sees one product, so there is nothing to switch between.
   const product: Product = scope === "web" || scope === "app" ? scope : chosen;
   const projects = projectsForProduct(loaded, product).map((p) => ({ value: p.id, label: p.name }));
@@ -107,21 +126,28 @@ export default function Sidebar() {
             options={projects}
             onChange={(id) => {
               setProject(id);
+              setNeedProject(null);
               navigate("/");
             }}
             ariaLabel="Project"
             placeholder={`Select ${product} project`}
             searchable
             searchPlaceholder="Search projects"
+            className={needProject && !project ? "!border-danger-600 ring-2 ring-danger-600/20" : undefined}
           />
+          {needProject && !project && (
+            <p role="alert" className="mt-2 text-xs font-medium text-danger-600">
+              Select a project to view {needProject}.
+            </p>
+          )}
         </div>
       </div>
 
       <nav aria-label="Primary" className={cn("flex-1 p-3", !collapsed && "border-t border-line p-4")}>
         <div className="space-y-0.5">
           <SidebarNavItem to="/projects" icon={<Folder size={18} />} label="Projects" />
-          <SidebarNavItem to="/" end icon={<FileText size={18} />} label="Reports" />
-          <SidebarNavItem to="/analytics" icon={<Pulse size={18} />} label="Analytics" />
+          <SidebarNavItem to="/" end icon={<FileText size={18} />} label="Reports" blocked={requireProject?.("reports")} />
+          <SidebarNavItem to="/analytics" icon={<Pulse size={18} />} label="Analytics" blocked={requireProject?.("analytics")} />
         </div>
       </nav>
     </aside>

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Build, BuildState } from "../../api/builds/types";
 import { formatDuration, humanize, shortSha } from "../../lib/format";
 import { useDateFormat } from "../../lib/dateFormat";
-import { Chip, Clock, External, Popover, StatusPill, User, buttonClass } from "../ui";
+import { Chip, Clock, Popover, StatusPill, User, ViewOnPercyButton } from "../ui";
 
 const stateTone: Record<BuildState, "mint" | "warn" | "danger" | "neutral"> = {
   finished: "mint",
@@ -142,12 +142,7 @@ export function ReportHeader({ build: b }: { build: Build }) {
         </div>
       </div>
 
-      {b.percyUrl && (
-        <a href={b.percyUrl} target="_blank" rel="noreferrer" className={`${buttonClass("secondary")} w-full justify-center sm:w-auto sm:justify-start`}>
-          <External size={16} />
-          Open in Percy
-        </a>
-      )}
+      <ViewOnPercyButton href={b.percyUrl} />
     </div>
   );
 }

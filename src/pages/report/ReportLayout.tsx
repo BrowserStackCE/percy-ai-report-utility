@@ -5,13 +5,12 @@ import {
   Button,
   Chip,
   Download,
-  External,
   Layers,
   Pulse,
   StatusPill,
   Tabs,
   Truncate,
-  buttonClass,
+  ViewOnPercyButton,
   type TabItem,
 } from "../../components/ui";
 import NotFound from "../NotFound";
@@ -72,10 +71,7 @@ export default function ReportLayout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2 pb-3">
-            <a href={report.percyBuildUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
-              <External size={16} />
-              Open in Percy
-            </a>
+            <ViewOnPercyButton href={report.percyBuildUrl} />
             <Button variant="primary" leadingIcon={<Download size={16} />} disabled={!ready}>
               Download
             </Button>
