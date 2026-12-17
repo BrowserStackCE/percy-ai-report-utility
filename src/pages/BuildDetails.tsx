@@ -1,12 +1,17 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { isRetryable } from "../api/errors";
 import { useBuild } from "../api/builds/useBuild";
 import type { Build } from "../api/builds/types";
 import { count, formatDuration, humanize, shortSha } from "../lib/format";
 import { useDateFormat } from "../lib/dateFormat";
+import { safeHref } from "../lib/safeUrl";
 import { SnapshotsSection } from "../components/snapshots/SnapshotsSection";
 import { SnapshotSummary } from "../components/snapshots/SnapshotSummary";
+import { PrintSnapshotTable } from "../components/snapshots/PrintSnapshotTable";
+import { printReport, reportFileName } from "../lib/pdfExport";
+import { DEFAULT_REPORT_OPTIONS, selectSnapshots, type ReportOptions } from "../lib/reportOptions";
+import { ReportExportDialog } from "../components/report/ReportExportDialog";
 import { ReportHeader } from "../components/report/ReportHeader";
 import { useAllSnapshots } from "../api/snapshots/useAllSnapshots";
 import {
@@ -19,6 +24,7 @@ import {
   CardSkeleton,
   Chip,
   Clock,
+  Download,
   GitBranch,
   Layers,
   LoadingOverlay,
@@ -168,7 +174,7 @@ function NotReturnedCard({ groups }: { groups: FactGroup[] }) {
 function ExternalLink({ href, children }: { href: string | null; children: ReactNode }) {
   if (!href) return <>{children}</>;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">
+    <a href={safeHref(href)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
       {children}
     </a>
   );
@@ -432,8 +438,18 @@ export default function BuildDetails() {
   const { status, build, error, reload } = useBuild(buildId);
   const { formatDateTime, option } = useDateFormat();
   const [tab, setTab] = useState<ReportTab>("overview");
-  // Only the Overview needs every snapshot, so the walk starts when that tab is open and the build is loaded.
-  const allSnapshots = useAllSnapshots(build && tab === "overview" ? build.id : "", build?.totalSnapshots ?? 0);
+  // PDF export shows every section at once (Overview, all snapshots, Build details) instead of one tab.
+  const [exporting, setExporting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [reportOptions, setReportOptions] = useState<ReportOptions>(DEFAULT_REPORT_OPTIONS);
+  // Only the Overview needs every snapshot, so the walk starts when that tab is open or the PDF dialog is.
+  const allSnapshots = useAllSnapshots(
+    build && (tab === "overview" || exporting || exportOpen) ? build.id : "",
+    build?.totalSnapshots ?? 0,
+  );
+  const snapshotsRef = useRef(allSnapshots);
+  snapshotsRef.current = allSnapshots;
 
   if (status === "loading") return <DetailsSkeleton />;
 
@@ -458,6 +474,30 @@ export default function BuildDetails() {
   }
 
   const b = build;
+
+  /** Switch to the all-sections layout, wait until every snapshot page has loaded, then print the chosen parts. */
+  const downloadReport = async () => {
+    setExportBusy(true);
+    setExportOpen(false);
+    setExporting(true);
+    try {
+      const deadline = Date.now() + 120_000;
+      // Let React mount the all-sections layout and start the snapshot walk, then wait for it to settle.
+      await new Promise((r) => setTimeout(r, TAB_SHIMMER_MS + 400));
+      while (Date.now() < deadline) {
+        const s = snapshotsRef.current;
+        if (s.status === "ready" || s.status === "error") break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      await new Promise((r) => setTimeout(r, 150));
+      await printReport(pdfName);
+    } finally {
+      setExporting(false);
+      setExportBusy(false);
+    }
+  };
+  const printedSnapshots = selectSnapshots(allSnapshots.snapshots, reportOptions);
+  const pdfName = reportFileName(["Percy report", b.projectName, b.buildNumber !== null ? `build ${b.buildNumber}` : b.id]);
   const reviewed =
     b.totalSnapshots !== null && b.unreviewedSnapshots !== null ? Math.max(0, b.totalSnapshots - b.unreviewedSnapshots) : null;
   const reviewSegments: Segment[] = [
@@ -493,8 +533,19 @@ export default function BuildDetails() {
         <div className="min-w-0 flex-1">
           <ReportHeader build={b} />
         </div>
+        <button
+          type="button"
+          onClick={() => setExportOpen(true)}
+          disabled={exportBusy}
+          aria-busy={exportBusy}
+          className={`${buttonClass("secondary")} no-print mt-1 shrink-0`}
+        >
+          <Download size={16} />
+          {exportBusy ? "Preparing…" : "Download PDF"}
+        </button>
       </div>
 
+      <div className="no-print">
       <TabBar
         ariaLabel="Report sections"
         value={tab}
@@ -505,9 +556,15 @@ export default function BuildDetails() {
           { value: "details", label: "Build details" },
         ]}
       />
+      </div>
 
-      <LazyTab id="overview" active={tab === "overview"} label="Loading overview" className="space-y-6">
-      {failed && (
+      <LazyTab
+        id="overview"
+        active={exporting ? reportOptions.overview || reportOptions.snapshotSummary : tab === "overview"}
+        label="Loading overview"
+        className="space-y-6"
+      >
+      {failed && (!exporting || reportOptions.overview) && (
         <Card className="border-danger-600/30 bg-danger-50 p-5">
           <p role="alert" className="text-sm font-semibold text-danger-600">This build failed: {humanize(b.failureReason)}</p>
           {b.failureDetails && <p className="mt-1 text-sm text-ink-700">{b.failureDetails}</p>}
@@ -525,6 +582,7 @@ export default function BuildDetails() {
         </Card>
       )}
 
+      {(!exporting || reportOptions.overview) && (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Snapshots"
@@ -551,17 +609,36 @@ export default function BuildDetails() {
           info="Snapshots Percy could not render or process. Comments and issues are the open review threads and tracked problems on this build."
         />
       </div>
+      )}
 
-      <SnapshotSummary state={allSnapshots} buildTotal={b.totalSnapshots} buildId={b.id} />
+      {(!exporting || reportOptions.snapshotSummary) && (
+        <SnapshotSummary state={allSnapshots} buildTotal={b.totalSnapshots} buildId={b.id} />
+      )}
 
-      <NotReturnedCard groups={[{ title: "Overview", rows: overviewFields(b) }]} />
+      {(!exporting || reportOptions.overview) && <NotReturnedCard groups={[{ title: "Overview", rows: overviewFields(b) }]} />}
       </LazyTab>
 
-      <LazyTab id="snapshots" active={tab === "snapshots"} label="Loading snapshots">
-        <SnapshotsSection buildId={b.id} />
-      </LazyTab>
+      {exporting ? (
+        reportOptions.snapshots && (
+          <PrintSnapshotTable
+            snapshots={printedSnapshots}
+            totalInBuild={allSnapshots.snapshots.length}
+            truncated={allSnapshots.truncated}
+            options={reportOptions}
+          />
+        )
+      ) : (
+        <LazyTab id="snapshots" active={tab === "snapshots"} label="Loading snapshots">
+          <SnapshotsSection buildId={b.id} />
+        </LazyTab>
+      )}
 
-      <LazyTab id="details" active={tab === "details"} label="Loading build details" className="space-y-5">
+      <LazyTab
+        id="details"
+        active={exporting ? reportOptions.buildDetails : tab === "details"}
+        label="Loading build details"
+        className="space-y-5"
+      >
         {/* Report summary: the headline numbers of the build in coloured tiles. */}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <AccentStat
@@ -693,6 +770,16 @@ export default function BuildDetails() {
 
         <NotReturnedCard groups={detailTitles} />
       </LazyTab>
+
+      <ReportExportDialog
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        options={reportOptions}
+        onChange={setReportOptions}
+        snapshots={allSnapshots.snapshots}
+        snapshotsReady={allSnapshots.status === "ready" || allSnapshots.status === "error"}
+        onDownload={downloadReport}
+      />
     </PageContainer>
   );
 }

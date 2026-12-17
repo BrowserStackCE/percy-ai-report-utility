@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import { getReport } from "../data/mock";
+import { safeHref } from "../lib/safeUrl";
 import {
   Button,
   Card,
@@ -69,7 +70,7 @@ export default function ComparisonPage() {
         description={finding.description}
         actions={
           finding.pageUrl ? (
-            <a href={finding.pageUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
+            <a href={safeHref(finding.pageUrl)} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>
               <External size={16} />
               Open tested page
             </a>

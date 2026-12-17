@@ -10,11 +10,7 @@ import {
 } from "../../api/snapshots/aggregate";
 import type { Snapshot, SnapshotReviewState } from "../../api/snapshots/types";
 import { count } from "../../lib/format";
-<<<<<<< HEAD
-import { Button, Card, CardSkeleton, ProgressBar, Skeleton, StackedBar, StatCard, StatusPill, Widget, buttonClass, type Segment } from "../ui";
-=======
 import { Button, Card, CardSkeleton, ProgressBar, ScreenshotThumb, Skeleton, StackedBar, StatCard, StatusPill, Widget, buttonClass, type Segment } from "../ui";
->>>>>>> tc/build-and-snapshot-analytics
 import { useMemo } from "react";
 import { formatRatio } from "./SnapshotsSection";
 import { snapshotShots } from "./shots";

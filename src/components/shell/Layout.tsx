@@ -18,11 +18,13 @@ export default function Layout() {
   const location = useLocation();
   return (
     <SidebarProvider>
-      <div className="flex h-screen flex-col bg-page">
+      <div className="app-shell flex h-screen flex-col bg-page">
         <div className="flex min-h-0 flex-1 gap-0 p-0 md:gap-3 md:p-3 lg:gap-4 lg:p-4">
-          <Sidebar />
-          <div className="flex min-w-0 flex-1 flex-col gap-0 md:gap-3 lg:gap-4">
-            <div className="flex h-[64px] shrink-0 items-stretch gap-2 border-b border-line bg-card px-3 md:h-auto md:border-0 md:bg-transparent md:px-0">
+          <div className="app-sidebar contents">
+            <Sidebar />
+          </div>
+          <div className="app-main flex min-w-0 flex-1 flex-col gap-0 md:gap-3 lg:gap-4">
+            <div className="no-print flex h-[64px] shrink-0 items-stretch gap-2 border-b border-line bg-card px-3 md:h-auto md:border-0 md:bg-transparent md:px-0">
               <div className="min-w-0 flex flex-1 items-center md:block">
                 <div className="hidden md:block"><Breadcrumb /></div>
                 <div className="flex items-center gap-2 md:hidden">
@@ -38,7 +40,7 @@ export default function Layout() {
                 <AuthButton />
               </div>
             </div>
-            <main className="min-h-0 flex-1 overflow-y-auto bg-page md:rounded-xl md:border md:border-line md:shadow-[var(--shadow-card)]">
+            <main data-print-root className="min-h-0 flex-1 overflow-y-auto bg-page md:rounded-xl md:border md:border-line md:shadow-[var(--shadow-card)]">
               <div key={location.pathname} className="page-enter">
                 <Outlet />
               </div>

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useReport } from "./useReport";
+import { safeHref } from "../../lib/safeUrl";
 import type { Classification, Finding } from "../../types";
 import {
   Checkbox,
@@ -265,9 +266,9 @@ function FindingDetail({
         <section>
           <h3 className="text-sm font-semibold text-ink-900">Tested page</h3>
           <a
-            href={finding.pageUrl}
+            href={safeHref(finding.pageUrl)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="mt-1.5 block break-all font-mono text-xs text-brand-600 hover:underline"
           >
             {finding.pageUrl}

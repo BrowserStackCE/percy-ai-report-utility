@@ -137,24 +137,40 @@ body {
   box-shadow: 0 5px 14px rgb(132 59 181 / 0.22);
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   text-wrap: balance;
 }
 
 /* Route transition: opacity only, no layout movement. */
 @keyframes page-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
+
 .page-enter {
   animation: page-in var(--duration-ui) var(--ease-out-soft) both;
 }
 
 /* Tab panel entrance: a short fade and rise so switching tabs never snaps. */
 @keyframes tab-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
+
 .tab-enter {
   animation: tab-in var(--duration-ui) var(--ease-out-soft) both;
 }
@@ -166,17 +182,31 @@ h1, h2, h3 {
 
 /* Popover entrance: opacity plus a tiny settle, anchored so nothing reflows. */
 @keyframes pop-in {
-  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
+
 .pop-in {
   animation: pop-in var(--duration-ui) var(--ease-out-soft) both;
 }
 
 @keyframes shimmer {
-  from { background-position: -200% 0; }
-  to { background-position: 200% 0; }
+  from {
+    background-position: -200% 0;
+  }
+
+  to {
+    background-position: 200% 0;
+  }
 }
+
 .skeleton {
   background: linear-gradient(90deg, var(--color-skeleton-a) 25%, var(--color-skeleton-b) 50%, var(--color-skeleton-a) 75%);
   background-size: 200% 100%;
@@ -185,26 +215,254 @@ h1, h2, h3 {
 
 /* Logo loader: the logo breathes inside a softly expanding ring. */
 @keyframes logo-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
 }
+
 @keyframes logo-ring {
-  0% { transform: scale(0.85); opacity: 0.55; }
-  100% { transform: scale(1.7); opacity: 0; }
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
 }
+
 @keyframes logo-dots {
-  0%, 80%, 100% { opacity: 0.25; }
-  40% { opacity: 1; }
+
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+
+  40% {
+    opacity: 1;
+  }
 }
-.logo-breathe { animation: logo-breathe 1.6s var(--ease-out-soft) infinite; }
-.logo-ring { animation: logo-ring 1.6s var(--ease-out-soft) infinite; }
-.logo-dot { animation: logo-dots 1.2s ease-in-out infinite; }
+
+.logo-breathe {
+  animation: logo-breathe 1.6s var(--ease-out-soft) infinite;
+}
+
+.logo-ring {
+  animation: logo-ring 1.6s var(--ease-out-soft) infinite;
+}
+
+.logo-dot {
+  animation: logo-dots 1.2s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .page-enter, .tab-enter, .fade-in, .pop-in, .skeleton, .logo-breathe, .logo-ring, .logo-dot { animation: none; }
+
+  .page-enter,
+  .tab-enter,
+  .fade-in,
+  .pop-in,
+  .skeleton,
+  .logo-breathe,
+  .logo-ring,
+  .logo-dot {
+    animation: none;
+  }
 }
 
 :focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
+}
+
+/* ---------- PDF / print export ----------
+   "Download PDF" uses the browser's print engine so the PDF is real text and vector charts, laid
+   out exactly like the page. The app chrome is hidden, the scroll container is released so every
+   section prints in full, colours are kept, and cards are never split across pages. */
+/* Fallback page box if pagination fails; Paged.js applies its own @page rules (see lib/pdfExport.ts). */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+
+  html,
+  body {
+    background: #ffffff !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Force the light palette even when the user is in dark mode. */
+  html.dark {
+    color-scheme: light;
+    --color-brand-50: #f7effb;
+    --color-brand-100: #eedcf7;
+    --color-brand-300: #d2a0e5;
+    --color-brand-500: #9b4dca;
+    --color-brand-600: #843bb5;
+    --color-brand-700: #6d2d99;
+    --color-ink-900: #07172f;
+    --color-ink-700: #263750;
+    --color-ink-500: #626d80;
+    --color-ink-400: #8991a0;
+    --color-ink-300: #bbc1cb;
+    --color-line: #e8e9ed;
+    --color-line-strong: #d8dae2;
+    --color-page: #ffffff;
+    --color-surface: #f0f1f4;
+    --color-chip: #eceef2;
+    --color-card: #ffffff;
+    --color-mint-50: #e8f7ef;
+    --color-mint-300: #8fd9b0;
+    --color-mint-500: #2fb36d;
+    --color-mint-700: #14733f;
+    --color-danger-50: #fdeeec;
+    --color-danger-600: #c43328;
+    --color-warn-50: #fff4df;
+    --color-warn-500: #e8a317;
+    --color-warn-700: #94600a;
+    --color-info-50: #e8f2fd;
+    --color-info-500: #2f80ed;
+    --color-info-700: #1c5bb0;
+    --color-teal-50: #e4f6f5;
+    --color-teal-500: #14a3a0;
+    --color-teal-700: #0d6f6d;
+    --shadow-card: none;
+  }
+
+  /* Release the app shell's fixed-height scroll areas so the whole report flows onto pages. */
+  .app-shell,
+  .app-shell>*,
+  .app-main,
+  .app-main>* {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .no-print,
+  .app-sidebar,
+  [role="dialog"] {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .page-enter,
+  .tab-enter,
+  .fade-in,
+  .pop-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* Tab panels are all shown in the report, and wide tables must not clip. */
+  [role="tabpanel"][hidden] {
+    display: block !important;
+  }
+
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  table {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  img,
+  svg {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Keep small cards together; big sections may break between their children (no blank gaps). */
+  .print-avoid-break {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  /* While a paginated copy exists (Paged.js), print only that copy, not the live app. */
+  html.pdf-printing body> :not(#pdf-print-host) {
+    display: none !important;
+  }
+
+  #pdf-print-host {
+    display: block !important;
+  }
+
+  #pdf-print-host .pagedjs_page {
+    break-after: page;
+    background: #ffffff !important;
+  }
+
+  #pdf-print-host .pagedjs_pagebox,
+  #pdf-print-host .pagedjs_area {
+    background: #ffffff !important;
+  }
+
+  #pdf-print-host .pagedjs_pages {
+    display: block !important;
+    transform: none !important;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* The paginated copy is built off-screen and only becomes visible when printing. */
+#pdf-print-host {
+  position: absolute;
+  left: -100000px;
+  top: 0;
+  width: 210mm;
+}
+
+@media print {
+  #pdf-print-host {
+    position: static;
+    width: auto;
+  }
 }

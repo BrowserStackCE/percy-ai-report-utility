@@ -31,12 +31,15 @@ import { useProjects } from "../api/projects/useProjects";
 import { useSelectedProject } from "../api/projects/SelectedProjectProvider";
 import { count, formatDuration, humanize } from "../lib/format";
 import { useDateFormat } from "../lib/dateFormat";
+import { safeHref } from "../lib/safeUrl";
+import { reportFileName } from "../lib/pdfExport";
 import {
   AccentStat,
   BarChart,
   Button,
   Card,
   DataTable,
+  DownloadPdfButton,
   EmptyState,
   LegendRows,
   LoadingOverlay,
@@ -44,10 +47,7 @@ import {
   PageHeader,
   ProgressBar,
   Select,
-<<<<<<< HEAD
-=======
   SectionBanner,
->>>>>>> tc/build-and-snapshot-analytics
   StatusPill,
   TableSkeleton,
   Widget,
@@ -177,7 +177,7 @@ export default function Analytics() {
         header: "Pull request",
         render: (r) =>
           r.build.pullRequestUrl ? (
-            <a href={r.build.pullRequestUrl} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">
+            <a href={safeHref(r.build.pullRequestUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
               #{r.build.pullRequestNumber}
             </a>
           ) : (
@@ -199,7 +199,7 @@ export default function Analytics() {
         render: (r) => (
           <div className="min-w-0">
             {r.url ? (
-              <a href={r.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-600 hover:underline">
+              <a href={safeHref(r.url)} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-600 hover:underline">
                 #{r.number}
               </a>
             ) : (
@@ -251,7 +251,7 @@ export default function Analytics() {
         header: "Session",
         render: (r) =>
           r.debugUrl ? (
-            <a href={r.debugUrl} target="_blank" rel="noreferrer" className="text-brand-600 hover:underline">
+            <a href={safeHref(r.debugUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
               Open
             </a>
           ) : (
@@ -293,6 +293,9 @@ export default function Analytics() {
   ];
 
   const loading = status === "loading" && builds.length === 0;
+  // The PDF needs both halves of the page fully loaded; the button is disabled until then.
+  const pdfReady = status !== "loading" && snaps.status !== "loading" && builds.length > 0 && !error;
+  const pdfName = reportFileName(["Percy analytics", project?.name, `last ${buildCount} builds`]);
 
   return (
     <PageContainer>
@@ -301,7 +304,7 @@ export default function Analytics() {
         description={`Trends across the newest ${buildCount} ${project ? project.name : "project"} builds from the last 30 days.`}
         actions={
           <div className="flex items-center gap-2">
-            <div className="w-40">
+            <div className="no-print w-40">
               <Select
                 value={buildCount}
                 options={BUILD_COUNT_OPTIONS.map((n) => ({ value: String(n), label: `Last ${n} builds` }))}
@@ -309,11 +312,8 @@ export default function Analytics() {
                 ariaLabel="Number of builds to include"
               />
             </div>
-<<<<<<< HEAD
-            <Button onClick={reload}>Refresh</Button>
-=======
->>>>>>> tc/build-and-snapshot-analytics
-            <Link to="/" className={buttonClass("secondary")}>
+            <DownloadPdfButton fileName={pdfName} disabled={!pdfReady} label={pdfReady ? "Download PDF" : "Loading data…"} />
+            <Link to="/" className={`${buttonClass("secondary")} no-print`}>
               Back to reports
             </Link>
           </div>
@@ -512,22 +512,13 @@ export default function Analytics() {
           </Section>
 
           {/* Snapshot reports (C1–C8) */}
-<<<<<<< HEAD
-          <div className="border-t border-line pt-8">
-            <h2 className="text-xl font-semibold text-ink-900">Snapshot analytics</h2>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <p className="text-sm text-ink-500">
-                Based on the {snapshotBuildCount} newest finished builds, up to {MAX_SNAPSHOTS_PER_BUILD.toLocaleString()} snapshots each.
-              </p>
-=======
           <SectionBanner
             tone="brand"
             icon={<Sparkles size={20} />}
             title="Snapshot analytics"
             description={`Based on the ${snapshotBuildCount} newest finished builds, up to ${MAX_SNAPSHOTS_PER_BUILD.toLocaleString()} snapshots each.`}
             action={
->>>>>>> tc/build-and-snapshot-analytics
-              <div className="w-40">
+              <div className="no-print w-40">
                 <Select
                   value={snapshotBuildCount}
                   options={BUILD_COUNT_OPTIONS.map((n) => ({ value: String(n), label: `Last ${n} builds` }))}
@@ -535,13 +526,8 @@ export default function Analytics() {
                   ariaLabel="Number of builds for snapshot analytics"
                 />
               </div>
-<<<<<<< HEAD
-            </div>
-          </div>
-=======
             }
           />
->>>>>>> tc/build-and-snapshot-analytics
 
           {snaps.error ? (
             <Card className="p-5">

@@ -11,14 +11,9 @@ import {
   Chip,
   ChevronDown,
   DataTable,
-<<<<<<< HEAD
-  Drawer,
-  External,
-=======
   Eye,
   EyeOff,
   Sparkles,
->>>>>>> tc/build-and-snapshot-analytics
   LoadingOverlay,
   Pagination,
   Search,
@@ -107,7 +102,7 @@ function SnapshotRow({ s }: { s: Snapshot }) {
 }
 
 /** The AI result worth showing for a snapshot: the first comparison where Percy AI ran, with the most findings. */
-function aiOf(s: Snapshot): SnapshotAi | null {
+export function aiOf(s: Snapshot): SnapshotAi | null {
   let best: SnapshotAi | null = null;
   for (const c of s.comparisons) {
     if (c.ai?.enabled && (!best || c.ai.findings.length > best.findings.length)) best = c.ai;
@@ -115,42 +110,6 @@ function aiOf(s: Snapshot): SnapshotAi | null {
   return best;
 }
 
-<<<<<<< HEAD
-/** Full text of what Percy AI reported for one snapshot, shown in the right-hand drawer. */
-function AiDetails({ s }: { s: Snapshot }) {
-  const ai = aiOf(s);
-  if (!ai) return <p className="text-sm text-ink-500">Percy AI did not run for this snapshot.</p>;
-  const kept = ai.findings.filter((f) => !f.ignored);
-  const ignored = ai.findings.filter((f) => f.ignored);
-  const Finding = ({ f }: { f: SnapshotAi["findings"][number] }) => (
-    <li className="rounded-lg border border-line p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-semibold text-ink-900">{f.title ?? "Untitled change"}</p>
-        {f.changeType && <Chip>{f.changeType}</Chip>}
-      </div>
-      {f.description && <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink-700">{f.description}</p>}
-      {f.reason && <p className="mt-1.5 whitespace-pre-wrap text-xs text-ink-500">{f.reason}</p>}
-    </li>
-  );
-  return (
-    <div className="space-y-5">
-      <p className="text-sm text-ink-700">
-        <span className="font-semibold tabular-nums">{count(ai.visualDiffs)}</span> visual diffs kept by Percy AI
-        {ai.processingStatus ? ` · ${humanize(ai.processingStatus)}` : ""}
-      </p>
-      {ai.findings.length === 0 && ai.summary && <p className="whitespace-pre-wrap text-sm text-ink-700">{ai.summary}</p>}
-      {kept.length > 0 && (
-        <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-500">Changes to review</h3>
-          <ul className="space-y-2">{kept.map((f, i) => <Finding key={i} f={f} />)}</ul>
-        </section>
-      )}
-      {ignored.length > 0 && (
-        <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-500">Ignored as noise</h3>
-          <ul className="space-y-2">{ignored.map((f, i) => <Finding key={i} f={f} />)}</ul>
-        </section>
-=======
 /** Colour for a finding's change type, so the kind of change reads at a glance. */
 function changeTone(type: string | null): { chip: string; bar: string } {
   const t = (type ?? "").toLowerCase();
@@ -183,7 +142,7 @@ function FindingCard({ f, noise }: { f: SnapshotAi["findings"][number]; noise?: 
 }
 
 /** Full-width Percy AI panel shown directly under a snapshot's row: summary figures, then every change as a coloured card. */
-function AiPanel({ s, onClose }: { s: Snapshot; onClose: () => void }) {
+export function AiPanel({ s, onClose }: { s: Snapshot; onClose?: () => void }) {
   const ai = aiOf(s);
   const c = primaryComparison(s);
   const kept = ai?.findings.filter((f) => !f.ignored) ?? [];
@@ -200,9 +159,11 @@ function AiPanel({ s, onClose }: { s: Snapshot; onClose: () => void }) {
             <p className="text-xs text-ink-500">{s.name}</p>
           </div>
         </div>
-        <Button onClick={onClose} aria-label={`Close Percy AI for ${s.name}`}>
-          Close
-        </Button>
+        {onClose && (
+          <Button onClick={onClose} aria-label={`Close Percy AI for ${s.name}`} className="no-print">
+            Close
+          </Button>
+        )}
       </div>
 
       {!ai ? (
@@ -251,17 +212,12 @@ function AiPanel({ s, onClose }: { s: Snapshot; onClose: () => void }) {
             </section>
           )}
         </>
->>>>>>> tc/build-and-snapshot-analytics
       )}
     </div>
   );
 }
 
-<<<<<<< HEAD
-const makeColumns = (openAi: (s: Snapshot) => void): Column<Snapshot>[] => [
-=======
 const makeColumns = (isOpen: (s: Snapshot) => boolean, toggleAi: (s: Snapshot) => void): Column<Snapshot>[] => [
->>>>>>> tc/build-and-snapshot-analytics
   { key: "snapshot", header: "Snapshot", className: "max-w-sm", render: (s) => <SnapshotRow s={s} /> },
   {
     key: "review",
@@ -301,14 +257,6 @@ const makeColumns = (isOpen: (s: Snapshot) => boolean, toggleAi: (s: Snapshot) =
       return (
         <button
           type="button"
-<<<<<<< HEAD
-          onClick={() => openAi(s)}
-          aria-label={`Open Percy AI details for ${s.name}`}
-          className="group inline-flex items-center gap-1.5 rounded-md text-sm text-ink-900 hover:text-brand-600"
-        >
-          <span className="tabular-nums">{count(ai.visualDiffs)} visual diffs</span>
-          <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">›</span>
-=======
           onClick={() => toggleAi(s)}
           aria-expanded={open}
           aria-label={`${open ? "Hide" : "Show"} Percy AI details for ${s.name}`}
@@ -321,7 +269,6 @@ const makeColumns = (isOpen: (s: Snapshot) => boolean, toggleAi: (s: Snapshot) =
           <Sparkles size={14} />
           <span className="tabular-nums">{count(ai.visualDiffs)} visual diffs</span>
           <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
->>>>>>> tc/build-and-snapshot-analytics
         </button>
       );
     },
@@ -357,10 +304,6 @@ export function SnapshotsSection({ buildId }: { buildId: string }) {
   );
   const { status, snapshots, error, page, hasNext, hasPrev, loadingPage, next, prev, reload } = useSnapshots(buildId, filters);
   const filtered = applied !== "" || reason !== "all";
-<<<<<<< HEAD
-  const [aiFor, setAiFor] = useState<Snapshot | null>(null);
-  const columns = useMemo(() => makeColumns(setAiFor), []);
-=======
   // Percy AI panels are closed until a row's arrow is clicked; the toggle opens or closes all of them at once.
   const [openAi, setOpenAi] = useState<ReadonlySet<string>>(new Set());
   const hasAi = snapshots.some((s) => aiOf(s) !== null);
@@ -375,7 +318,6 @@ export function SnapshotsSection({ buildId }: { buildId: string }) {
     });
   }, []);
   const columns = useMemo(() => makeColumns((s) => openAi.has(s.id), toggleOne), [openAi, toggleOne]);
->>>>>>> tc/build-and-snapshot-analytics
 
   return (
     <section aria-labelledby="snapshots-heading" className="space-y-4">
@@ -537,9 +479,6 @@ export function SnapshotsSection({ buildId }: { buildId: string }) {
           )}
         </>
       )}
-      <Drawer open={aiFor !== null} onClose={() => setAiFor(null)} title={aiFor ? `Percy AI · ${aiFor.name}` : "Percy AI"} widthClassName="w-[32rem]">
-        {aiFor && <AiDetails s={aiFor} />}
-      </Drawer>
     </section>
   );
 }
